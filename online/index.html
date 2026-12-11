@@ -12,9 +12,9 @@ const api=async(path,data)=>{
 };
 const attempt=async f=>{try{say('');await f()}catch(e){say(e.message||'通信できませんでした。')}};
 function entry(){
- code='';app.replaceChildren(E('h1','今日の3問'),E('p','先生から個別に受け取ったコードを入力してください。本名・学籍番号・メールアドレスは不要です。'));
- const form=E('form'),label=E('label','参加コード'),x=E('input');label.htmlFor='code';x.id='code';x.autocomplete='off';x.autocapitalize='none';x.required=true;x.maxLength=40;const b=E('button','問題を開く');b.type='submit';b.className='primary';P(form,label,x,b);P(app,card(form),E('p','回答はアプリ内に保存され、復習を支援するため担当教員だけが集計を確認します。'));
- form.onsubmit=e=>{e.preventDefault();b.disabled=true;code=x.value.trim();attempt(async()=>{current=await api('today');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
+ code='';app.replaceChildren(E('h1','今日の3問'),E('p','先生から個別に受け取った「RT-」で始まる参加コードを貼り付けてください。表示名（教員テスト、ペンギンなど）は入力しません。'));
+ const form=E('form'),label=E('label','参加コード'),x=E('input');label.htmlFor='code';x.id='code';x.autocomplete='off';x.autocapitalize='none';x.required=true;x.maxLength=45;x.placeholder='RT-で始まる参加コード';const b=E('button','問題を開く');b.type='submit';b.className='primary';P(form,label,x,b);P(app,card(form),E('p','回答はアプリ内に保存され、復習を支援するため担当教員だけが集計を確認します。'));
+ form.onsubmit=e=>{e.preventDefault();const value=x.value.normalize('NFKC').trim();if(!/^RT-[0-9a-f]{32}$/i.test(value)){say('表示名ではなく、RT-で始まる半角の参加コードを貼り付けてください。');x.focus();return;}code='RT-'+value.slice(3).toLowerCase();b.disabled=true;attempt(async()=>{current=await api('today');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
 }
 function renderQuiz(p){
  app.replaceChildren(E('h1',p.day===null?'現在の出題はありません':'第'+(p.day+1)+'日の3問'),E('p','表示名：'+p.nickname+(p.nickname==='教員テスト'?'（学生集計には含めません）':'')),btn('別のコードで開く',entry));
