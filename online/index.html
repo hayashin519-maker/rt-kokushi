@@ -1,0 +1,32 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://radiotech-answers.reassuringraccoon9.chatgpt.site; base-uri 'none'; form-action 'none'"><title>国試デイリー 学生用</title><style>*{box-sizing:border-box}body{margin:0;color:#152d3e;background:#edf4f5;font:16px/1.65 system-ui,sans-serif}header{background:#103749;color:white;padding:14px max(16px,calc((100vw - 800px)/2));display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header a{color:#d4eff0;margin-right:10px}main{max-width:800px;margin:auto;padding:22px 16px 55px}h1{font-size:clamp(27px,6vw,42px);margin:6px 0 12px;line-height:1.25}h2{font-size:21px;margin:5px 0 9px}.card,fieldset{display:block;min-width:0;margin:0 0 13px;padding:16px 19px;background:white;border:1px solid #c9dbde;border-radius:13px}legend{font-weight:750;padding:0 6px}p{margin:7px 0 12px}.eyebrow{color:#005d53;font-size:14px;font-weight:700}.muted{color:#415c6a}.actions,.spread{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}.spread{justify-content:space-between}.choice{display:flex;align-items:center;gap:10px;border:1px solid #d5e4e8;border-radius:8px;margin:7px 0;min-height:44px;padding:6px 10px;cursor:pointer}.choice:has(:checked){border-color:#00786b;background:#dcf4ec}input[type=radio]{accent-color:#006b5e}button,select,input:not([type=radio]){min-height:44px;margin:4px 0;padding:7px 12px;font:inherit;border:1px solid #00786b;border-radius:8px;background:white;color:#104c45;max-width:100%}#code{display:block;width:min(100%,240px)}button{cursor:pointer}button.primary{color:white;background:#00685d}button:disabled{opacity:.5;cursor:default}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b85b0a;outline-offset:2px}.bar{height:8px;background:#e4edf0;border-radius:8px;overflow:hidden}.bar i{height:100%;display:block;background:#007e70}#note:not(:empty){background:#d7eee9;padding:9px 11px;border-radius:8px}footer a{color:#005e62}</style><header><strong>放射線技師 国試デイリー</strong></header><main><p role="status" id="note"></p><div id="app"></div></main><script>'use strict';
+const app=document.querySelector('#app'),note=document.querySelector('#note');
+const E=(t,x)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;return n};
+const P=(n,...c)=>{n.append(...c);return n};
+const card=(...c)=>{const n=E('section');n.className='card';return P(n,...c)};
+const btn=(x,h)=>{const b=E('button',x);b.type='button';b.onclick=h;return b};
+const say=t=>{note.textContent=t};
+let code='', current=null;
+const api=async(path,data)=>{
+ const r=await fetch('https://radiotech-answers.reassuringraccoon9.chatgpt.site/api/'+path,{method:data?'POST':'GET',credentials:'omit',referrerPolicy:'no-referrer',headers:{...(data?{'Content-Type':'application/json'}:{}),...(code?{'X-Practice-Code':code}:{})},...(data?{body:JSON.stringify(data)}:{})});
+ const j=await r.json();if(!r.ok)throw Error(j.error);return j;
+};
+const attempt=async f=>{try{say('');await f()}catch(e){say(e.message||'通信できませんでした。')}};
+function entry(){
+ code='';app.replaceChildren(E('h1','今日の3問'),E('p','先生から個別に受け取ったコードを入力してください。本名・学籍番号・メールアドレスは不要です。'));
+ const form=E('form'),label=E('label','参加コード'),x=E('input');label.htmlFor='code';x.id='code';x.autocomplete='off';x.autocapitalize='none';x.required=true;x.maxLength=40;const b=E('button','問題を開く');b.type='submit';b.className='primary';P(form,label,x,b);P(app,card(form),E('p','回答はアプリ内に保存され、復習を支援するため担当教員だけが集計を確認します。'));
+ form.onsubmit=e=>{e.preventDefault();b.disabled=true;code=x.value.trim();attempt(async()=>{current=await api('today');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
+}
+function renderQuiz(p){
+ app.replaceChildren(E('h1',p.day===null?'現在の出題はありません':'第'+(p.day+1)+'日の3問'),E('p','表示名：'+p.nickname+(p.nickname==='教員テスト'?'（学生集計には含めません）':'')),btn('別のコードで開く',entry));
+ if(p.day===null){P(app,E('p','開始前、または練習期間の終了後です。'));return;}
+ const f=E('form');let selected=0;
+ p.items.forEach((q,i)=>{const fs=E('fieldset');P(fs,E('legend','問題 '+(i+1)+'　'+q.field),E('p',q.prompt));
+ if(p.result){const r=p.result[i];selected+=Number(r.chosen===r.key);P(fs,E('p','あなたの解答：'+q.opts[r.chosen]+(r.chosen===r.key?'（正解）':'（不正解）')),E('p','正答：'+q.opts[r.key]),E('p',r.why));}
+ else q.opts.forEach((t,j)=>{const lab=E('label');lab.className='choice';const x=E('input');x.type='radio';x.name='q'+i;x.value=j;x.required=true;P(fs,P(lab,x,E('span',(j+1)+'. '+t)));});P(f,fs);});
+ if(p.result){P(app,card(E('h2',selected+' / 3問 正解'),E('p','この日の回答は保存済みです。')),f);return;}
+ const b=E('button','回答を送信');b.type='submit';b.className='primary';P(f,b);P(app,f);
+ f.onsubmit=e=>{e.preventDefault();b.disabled=true;attempt(async()=>{const data=new FormData(f);const answers=[0,1,2].map(i=>Number(data.get('q'+i)));const result=await api('submit',{day:p.day,answers});renderQuiz({...p,result});}).finally(()=>{b.disabled=false;});};
+}
+
+entry();
+</script></html>
