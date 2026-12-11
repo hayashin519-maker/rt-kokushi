@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>国試デイリー · 1日3問</title><style>*{box-sizing:border-box}body{margin:0;color:#152d3e;background:#edf4f5;font:16px/1.65 system-ui,sans-serif}header{background:#103749;color:white;padding:14px max(16px,calc((100vw - 800px)/2));display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header a{color:#d4eff0;margin-right:10px}main{max-width:800px;margin:auto;padding:22px 16px 55px}h1{font-size:clamp(27px,6vw,42px);margin:6px 0 12px;line-height:1.25}h2{font-size:21px;margin:5px 0 9px}.card,fieldset{display:block;min-width:0;margin:0 0 13px;padding:16px 19px;background:white;border:1px solid #c9dbde;border-radius:13px}legend{font-weight:750;padding:0 6px}p{margin:7px 0 12px}.eyebrow{color:#005d53;font-size:14px;font-weight:700}.muted{color:#415c6a}.actions,.spread{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}.spread{justify-content:space-between}.choice{display:flex;align-items:center;gap:10px;border:1px solid #d5e4e8;border-radius:8px;margin:7px 0;min-height:44px;padding:6px 10px;cursor:pointer}.choice:has(:checked){border-color:#00786b;background:#dcf4ec}input[type=radio]{accent-color:#006b5e}button,select,input:not([type=radio]){min-height:44px;margin:4px 0;padding:7px 12px;font:inherit;border:1px solid #00786b;border-radius:8px;background:white;color:#104c45;max-width:100%}#code{display:block;width:min(100%,240px)}button{cursor:pointer}button.primary{color:white;background:#00685d}button:disabled{opacity:.5;cursor:default}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b85b0a;outline-offset:2px}.bar{height:8px;background:#e4edf0;border-radius:8px;overflow:hidden}.bar i{height:100%;display:block;background:#007e70}#note:not(:empty){background:#d7eee9;padding:9px 11px;border-radius:8px}footer a{color:#005e62}</style></head>
+<body><header><strong>放射線技師 国試デイリー</strong><nav aria-label="画面切替"><a href="#">学生用</a><a href="#teacher">教員用集計</a></nav></header><main><p id="note" role="status"></p><div id="app"></div><footer class="muted"><small>自主学習用のオリジナル問題。参考：<a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000088793_00008.html">厚生労働省 出題基準</a></small></footer></main><script>'use strict';
+const bank=[{"id":1,"field":"MRI","tag":"T1強調","prompt":"同じ組織をスピンエコー法で撮像する。T1の差を強調しやすい組合せはどれか。","opts":["短いTR・短いTE","短いTR・長いTE","長いTR・短いTE","長いTR・長いTE","TRとTEは関与しない"],"key":0,"why":"短いTRで縦磁化の回復差を残し、短いTEでT2の影響を抑える。"},{"id":2,"field":"CT","tag":"CT値","prompt":"水のCT値の基準はどれか。","opts":["−1000 HU","−100 HU","0 HU","+100 HU","+1000 HU"],"key":2,"why":"CT値は水を0 HU、空気を概ね−1000 HUとして表す。"},{"id":3,"field":"放射線安全","tag":"距離の逆二乗則","prompt":"点線源からの距離を1 mから2 mにした。遮蔽と散乱を無視したとき、線量率は元の何倍か。","opts":["1/8","1/4","1/2","2","4"],"key":1,"why":"距離の二乗に反比例するので、(1/2)²＝1/4。"},{"id":4,"field":"X線撮影","tag":"mAs","prompt":"管電圧と管電流を一定とし、撮影時間を2倍にした。ほかの条件が同じならmAsはどうなるか。","opts":["1/4になる","半分になる","不変","2倍になる","4倍になる"],"key":3,"why":"mAsは管電流×撮影時間。撮影時間だけを2倍にするとmAsも2倍。"},{"id":5,"field":"核医学","tag":"PET","prompt":"陽電子と電子の消滅に伴い、PETで通常同時計数する光子のエネルギーは1本あたりいくらか。","opts":["70 keV","140 keV","364 keV","1022 keV","511 keV"],"key":4,"why":"通常、ほぼ反対方向に向かう511 keVの消滅光子2本を検出する。"},{"id":6,"field":"放射線治療","tag":"吸収線量","prompt":"吸収線量1 Gyと等しいのはどれか。","opts":["1 J/kg","1 Bq/kg","1 C/kg","1 W/kg","1 J/s"],"key":0,"why":"吸収線量は単位質量あたりに付与された平均エネルギーで、1 Gy＝1 J/kg。"},{"id":7,"field":"MRI","tag":"拡散強調","prompt":"高b値のDWIで高信号を示す。真の拡散制限を支持するADCマップの所見はどれか。","opts":["ADC上昇","必ず不変","ADC低下","ADCは信号に無関係","ADCが測定不能"],"key":2,"why":"DWI高信号とADC低下の組合せが拡散制限を支持する。DWI単独ではT2 shine-throughと区別できないことがある。"},{"id":8,"field":"画像工学","tag":"画素寸法","prompt":"表示視野256 mm、再構成行列256×256。正方形画素の1辺はどれか。","opts":["0.25 mm","0.5 mm","2 mm","1 mm","4 mm"],"key":3,"why":"256 mm÷256＝1 mm。スライス厚はこの式では決まらない。"},{"id":9,"field":"超音波","tag":"周波数と減衰","prompt":"同じ組織内で、一般に中心周波数を高くしたときの変化はどれか。","opts":["減衰増加・深部到達性低下","減衰低下・深部到達性増加","減衰と到達性は不変","音速が周波数に比例","波長が伸びる"],"key":0,"why":"生体軟組織で一般に高周波ほど減衰しやすく深部観察に不利。音速が同じなら波長は短くなる。"},{"id":10,"field":"CT","tag":"ウィンドウ幅","prompt":"ウィンドウレベルを固定してウィンドウ幅を広げた。幅内にとどまる近接CT値間の表示コントラストはどうなるか。","opts":["上がる","下がる","常に不変","白黒が反転","空間分解能が必ず上がる"],"key":1,"why":"より広いCT値範囲を同じ階調に割り当てるため、小さなCT値差に対する表示の差は小さくなる。"},{"id":11,"field":"放射線安全","tag":"線量の単位","prompt":"実効線量のSI単位はどれか。","opts":["Gy","C/kg","Bq","J","Sv"],"key":4,"why":"実効線量の単位はSv。吸収線量はGy、放射能はBq。"},{"id":12,"field":"核医学","tag":"物理的半減期","prompt":"物理的半減期6時間の核種がある。生物学的排泄などを考慮せず、12時間後の放射能は初期の何分の1か。","opts":["1/2","1/3","1/4","1/6","1/12"],"key":2,"why":"半減期を2回経過するので(1/2)²＝1/4。"},{"id":13,"field":"放射線治療","tag":"分割照射","prompt":"同じ総線量で、通常の分割照射を行う狙いの一つはどれか。","opts":["吸収線量の単位を変える","標的線量を常にゼロにする","画像ノイズを下げる","正常組織の亜致死損傷の修復時間を確保する","正常組織が絶対に障害されないようにする"],"key":3,"why":"分割の間に亜致死損傷の修復が進む。正常組織障害がなくなるという意味ではない。"},{"id":14,"field":"画像工学","tag":"空間分解能","prompt":"MTFが主に表すものはどれか。","opts":["空間周波数ごとの信号のコントラスト伝達","放射性核種の半減期","画素値の平均だけ","装置の消費電力","時間あたりの撮影枚数"],"key":0,"why":"MTFは入力の変調が画像にどの程度伝わるかを空間周波数の関数として表す。"},{"id":15,"field":"MRI","tag":"T2とT2*","prompt":"静磁場の不均一性による位相分散の影響を受け、一般にT2より短いのはどれか。","opts":["T1","T2*","TR","FOV","ADC"],"key":1,"why":"T2*にはT2緩和に加え、静磁場の不均一性などによる位相分散が含まれる。"},{"id":16,"field":"超音波","tag":"ドプラ角","prompt":"血流速度が同じで、超音波の進行方向と血流方向が90°をなす。理想条件でドプラ偏移はどうなるか。","opts":["最大","半分","符号が常に正","2倍","0"],"key":4,"why":"ドプラ偏移は速度のビーム方向成分に比例し、cos 90°＝0。"},{"id":17,"field":"X線撮影","tag":"散乱線除去","prompt":"グリッドを使用し、その他の撮影条件を変えないとき、主に減らせるのはどれか。","opts":["管電圧","焦点寸法","受像器に入射する散乱X線","解剖学的被写体厚","管電流"],"key":2,"why":"散乱線除去グリッドは受像器へ向かう斜入射の散乱線を減らす。一次線の一部も吸収する。"},{"id":18,"field":"CT","tag":"ピッチ","prompt":"ヘリカルCTで1回転あたり寝台移動量が30 mm、総公称ビーム幅が20 mmである。ビームピッチはどれか。","opts":["0.50","0.67","1.0","1.5","2.0"],"key":3,"why":"ピッチは1回転あたり寝台移動量を総公称ビーム幅で割る。30/20＝1.5。"},{"id":19,"field":"放射線安全","tag":"半価層","prompt":"単色の狭いX線束で散乱線の寄与を無視する。半価層2枚分の吸収体を通すと強度はどうなるか。","opts":["1/4","1/3","1/2","2/3","3/4"],"key":0,"why":"半価層1枚で強度が半分。2枚なら(1/2)²＝1/4。"},{"id":20,"field":"核医学","tag":"SPECT","prompt":"SPECTでγ線の入射方向を制限して位置情報を得る部品はどれか。","opts":["光電子増倍管","コリメータ","寝台","放射性薬剤","鉛エプロン"],"key":1,"why":"コリメータが入射方向を選び、検出器上の位置を放出位置の推定に結び付ける。"},{"id":21,"field":"放射線治療","tag":"多葉コリメータ","prompt":"外部放射線治療の多葉コリメータ（MLC）の主な役割はどれか。","opts":["患者の体動を検出する","放射能を計測する","線量の単位を変更する","照射野を標的形状に合わせ、必要に応じて強度を変える","画像のCT値を校正する"],"key":3,"why":"複数のリーフで照射野形状を調整する。IMRTではリーフを利用して強度分布も作る。"}];
+const getDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const dayIndex=(start,now)=>Math.max(0,Math.min(6,Math.round((Date.parse(now)-Date.parse(start))/86400000)));
+const validCode=c=>typeof c==='string'&&/^RT-[A-Z2-9]{6}$/.test(c);
+const questions=d=> bank.slice(d*3,d*3+3);
+const fields=[...new Set(bank.map(q=>q.field))];
+function check(v){
+ if(!v||v.version!==1||!validCode(v.code)||!Array.isArray(v.days)||v.days.length<1||v.days.length>7)throw Error('このアプリの提出ファイルではありません。');
+ const unique=new Set();
+ for(const d of v.days){
+  if(!Number.isInteger(d.day)||d.day<0||d.day>6||unique.has(d.day)||!Array.isArray(d.answers)||d.answers.length!==3||d.answers.some(n=>!Number.isInteger(n)||n<0||n>=5))throw Error('回答データの形式が正しくありません。');
+  unique.add(d.day);
+ }
+ return {code:v.code,days:v.days.map(d=>({day:d.day,answers:[...d.answers]}))};
+}
+function merge(table,files){
+ const out=new Map(table);
+ for(const f of files){const v=check(f);for(const d of v.days){const key=v.code+':'+d.day; const prior=out.get(key);
+ if(prior&&JSON.stringify(prior.answers)!==JSON.stringify(d.answers))throw Error(v.code+' の第'+(d.day+1)+'日の回答が既存ファイルと異なります。今回は取り込みません。');
+ out.set(key,{code:v.code,...d});}}
+ return out;
+}
+function summarize(records){
+ const rows=records.flatMap(r=>questions(r.day).map((q,i)=>({code:r.code,day:r.day+1,field:q.field,tag:q.tag,correct:Number(r.answers[i]===q.key)})));
+ const stats=fields.map(field=>{const items=rows.filter(r=>r.field===field);return {field,n:items.length,c:items.reduce((s,r)=>s+r.correct,0),miss:[...new Set(items.filter(r=>!r.correct).map(r=>r.tag))]};});
+ return {rows,stats};
+}
+const root=document.getElementById('app'), note=document.getElementById('note');
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
+const put=(parent,...children)=>{parent.append(...children);return parent;};
+const button=(label,fn,cls='')=>{const n=el('button',label,cls);n.type='button';n.onclick=fn;return n;};
+const title=(k,h,p)=>{note.textContent='';root.replaceChildren(el('div',k,'eyebrow'),el('h1',h),el('p',p,'muted'));};
+function download(name,text,type){const href=URL.createObjectURL(new Blob([text],{type}));const a=el('a');a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),2000);}
+let code='', day=0, ledger=new Map();
+const prefix='rt-daily-v1:';
+function readStudent(){const raw=localStorage.getItem(prefix+code);if(!raw)return {start:getDay(),days:{}};return JSON.parse(raw);}
+function studentEntry(){
+ title('学生用 · 1日3問','国試デイリー','先生から個別に受け取った練習コードで開始します。氏名・学籍番号は入力しません。');
+ const f=el('form',null,'card');const l=el('label','練習コード');const x=el('input');x.id='code';l.htmlFor='code';x.placeholder='RT-XXXXXX';x.autocapitalize='characters';x.spellcheck=false;x.required=true;x.maxLength=10;x.value=code;
+ const b=el('button','問題を開く','primary');b.type='submit';put(f,l,x,b);put(root,f,el('p','途中経過はこの端末にだけ保存されます。最初の週は同じ端末・ブラウザーを使ってください。'));
+ f.onsubmit=e=>{e.preventDefault();const v=x.value.trim().toUpperCase();if(!validCode(v)){note.textContent='RT- に続けて英大文字または数字2〜9を6文字入力してください。';return;}
+  try{code=v;const st=readStudent();localStorage.setItem(prefix+code,JSON.stringify(st));day=dayIndex(st.start,getDay());student();}
+  catch{note.textContent='端末に保存できません。通常のブラウザーで開き直してください。';}};
+}
+function student(){
+ const st=readStudent(),max=dayIndex(st.start,getDay()); const qs=questions(day);const current=st.days[day];
+ title('学生用 · '+code,'第'+(day+1)+'日の3問','日本時間で毎日1セット進みます。前の日の問題にも戻れます。');
+ const picker=el('select');picker.setAttribute('aria-label','練習日');
+ for(let i=0;i<=max;i++){const o=el('option','第'+(i+1)+'日'+(st.days[i]?'（回答済み）':''));o.value=i;put(picker,o);}
+ picker.value=day;picker.onchange=()=>{day=Number(picker.value);student();};put(root,put(el('div',null,'actions'),picker,button('コードを切り替える',studentEntry)));
+ const f=el('form');qs.forEach((q,i)=>{const fs=el('fieldset');put(fs,el('legend','問題 '+(i+1)+'　'+q.field),el('p',q.prompt));
+ if(current){put(fs,el('p','あなたの解答：'+q.opts[current[i]]+(current[i]===q.key?'（正解）':'（不正解）')),el('p','正答：'+q.opts[q.key]),el('p',q.why));}
+ else q.opts.forEach((o,j)=>{const x=el('input');x.type='radio';x.name='q'+i;x.value=j;x.required=true;put(fs,put(el('label',null,'choice'),x,el('span',(j+1)+'. '+o)));});
+ put(f,fs);});put(root,f);
+ if(current){const n=qs.reduce((k,q,i)=>k+Number(q.key===current[i]),0);root.insertBefore(el('h2',n+' / 3問 正解'),f);}
+ else{const b=el('button','解答を確定する','primary');b.type='submit';put(f,b);}
+ f.onsubmit=e=>{e.preventDefault();if(current)return;try{const fresh=readStudent();if(!fresh.days[day]){const data=new FormData(f);fresh.days[day]=questions(day).map((q,i)=>Number(data.get('q'+i)));localStorage.setItem(prefix+code,JSON.stringify(fresh));}student();}catch{note.textContent='保存できませんでした。';}};
+ const days=Object.entries(st.days).map(([d,answers])=>({day:Number(d),answers}));
+ if(days.length)put(root,put(el('section',null,'card'),el('h2','先生への提出'),el('p','提出ファイルには練習コードと回答だけが入ります。指定された学内の提出先にアップロードしてください。このページから自動送信はされません。'),button('提出ファイルを保存',()=>download(code+'-国試デイリー.json',JSON.stringify({version:1,code,days}),'application/json'))));
+}
+function teacher(){
+ title('教員用 · 端末内だけ','分野別の理解度','学生から学内の提出先で受け取ったJSONを読み込みます。集計はこのブラウザー内で行い、GitHubには送信しません。');
+ const file=el('input');file.type='file';file.accept='.json,application/json';file.multiple=true;file.setAttribute('aria-label','学生の提出ファイル');
+ const sel=el('select');sel.setAttribute('aria-label','集計対象');const body=el('div');
+ const exportButton=button('集計CSVを保存',()=>{const rows=filter().rows;const csv=['学生コード,日,分野,論点,正誤（1=正解）',...rows.map(r=>[r.code,r.day,r.field,r.tag,r.correct].join(','))].join('\r\n');download('国試デイリー集計.csv','\ufeff'+csv,'text/csv;charset=utf-8');});
+ put(root,put(el('div',null,'card'),el('h2','提出ファイルを追加'),file,put(el('div',null,'actions'),sel,exportButton)),body);
+ function filter(){return summarize([...ledger.values()].filter(r=>!sel.value||r.code===sel.value));}
+ function draw(){
+ const {rows,stats}=filter();const codeCount=new Set(rows.map(r=>r.code)).size;
+ body.replaceChildren(el('h2',rows.length?codeCount+'名・'+rows.length+'回答':'まだ提出ファイルがありません'));
+ exportButton.disabled=!rows.length;
+ if(!rows.length)return;
+ for(const x of stats){const ratio=x.n?Math.round(100*x.c/x.n):0;const b=el('i');b.style.width=ratio+'%';
+ put(body,put(el('section',null,'card'),put(el('div',null,'spread'),el('strong',x.field),el('span',x.n?x.c+'/'+x.n+' 正解（'+ratio+'%）':'未回答')),put(el('div',null,'bar'),b),el('p',[x.n>0&&x.n<3?'参考：3回答未満':x.n>=3&&ratio<60?'要復習の目安':'',x.miss.length?'誤答：'+x.miss.join('、'):''].filter(Boolean).join('　'),'muted')));}
+ }
+ function choices(){const old=sel.value;sel.replaceChildren(el('option','全体'));sel.firstChild.value='';for(const code of [...new Set([...ledger.values()].map(r=>r.code))].sort()){const o=el('option',code);o.value=code;put(sel,o);}sel.value=old;draw();}
+ file.onchange=async()=>{try{if(file.files.length>50||[...file.files].some(f=>f.size>65536))throw Error('50ファイル以内、1件64 KB以内にしてください。');const values=await Promise.all([...file.files].map(async f=>JSON.parse(await f.text())));ledger=merge(ledger,values);note.textContent='読み込みました。同一コード・同一日の重複は1件として扱います。';choices();}catch(e){note.textContent='取り込めません：'+e.message;}finally{file.value='';}};
+ sel.onchange=draw;choices();
+}
+function route(){if(location.hash==='#teacher')teacher();else studentEntry();}
+window.addEventListener('hashchange',route);route();</script></body></html>
