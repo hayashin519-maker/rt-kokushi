@@ -5,28 +5,34 @@ const P=(n,...c)=>{n.append(...c);return n};
 const card=(...c)=>{const n=E('section');n.className='card';return P(n,...c)};
 const btn=(x,h)=>{const b=E('button',x);b.type='button';b.onclick=h;return b};
 const say=t=>{note.textContent=t};
-let code='', current=null;
+let code='', teacherCode='', current=null;
 const api=async(path,data)=>{
  const r=await fetch('https://radiotech-answers.reassuringraccoon9.chatgpt.site/api/'+path,{method:data?'POST':'GET',credentials:'omit',referrerPolicy:'no-referrer',headers:{...(data?{'Content-Type':'application/json'}:{}),...(code?{'X-Practice-Code':code}:{})},...(data?{body:JSON.stringify(data)}:{})});
  const j=await r.json();if(!r.ok)throw Error(j.error);return j;
 };
 const attempt=async f=>{try{say('');await f()}catch(e){say(e.message||'通信できませんでした。')}};
 function entry(){
- code='';app.replaceChildren(E('h1','今日の1問'),E('p','先生から個別に受け取ったコードを入力してください。本名・学籍番号・メールアドレスは不要です。'));
+ code='';app.replaceChildren(E('h1','今日の11問'),E('p','先生から個別に受け取ったコードを入力してください。本名・学籍番号・メールアドレスは不要です。'));
  const form=E('form'),label=E('label','参加コード'),x=E('input');label.htmlFor='code';x.id='code';x.autocomplete='off';x.autocapitalize='none';x.required=true;x.maxLength=45;x.placeholder='RT-で始まる参加コード';const b=E('button','問題を開く');b.type='submit';b.className='primary';P(form,label,x,b);P(app,card(form),E('p','回答はアプリ内に保存され、復習を支援するため担当教員だけが集計を確認します。'));
- form.onsubmit=e=>{e.preventDefault();const v=x.value.normalize('NFKC').trim();if(!/^RT-[0-9a-f]{32}$/i.test(v)){say('表示名ではなく、RT-で始まる参加コードを貼り付けてください。');x.focus();return;}code='RT-'+v.slice(3).toLowerCase();b.disabled=true;attempt(async()=>{current=await api('v2/today');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
+ form.onsubmit=e=>{e.preventDefault();const v=x.value.normalize('NFKC').trim();if(!/^RT-[0-9a-f]{32}$/i.test(v)){say('表示名ではなく、RT-で始まる参加コードを貼り付けてください。');x.focus();return;}code='RT-'+v.slice(3).toLowerCase();b.disabled=true;attempt(async()=>{current=await api('v3/today');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
 }
 function renderQuiz(p,preview=false){
- const view=()=>attempt(async()=>renderTeacher(await api('v2/teacher')));
- app.replaceChildren(E('h1',p.done?'全11科目の練習が終わりました。':'今日の1問'),p.done?E('p','毎日の練習、お疲れさまでした。'):E('p','第'+(p.idx+1)+'問 / 全'+p.total+'問　｜　'+p.question.field),E('p',preview?'教員プレビュー：学生の結果には含まれません。':'表示名：'+p.nickname),btn(preview?'学生の集計へ戻る':'別のコードで開く',preview?view:entry));
+ const view=()=>attempt(async()=>renderTeacher(await api('v3/teacher')));
+ app.replaceChildren(E('h1',p.done?'7日分の練習が終わりました。':'今日の11問'),
+ p.done?E('p','毎日の練習、お疲れさまでした。'):E('p','第'+(p.idx+1)+'日 / 全'+p.total+'日　｜　11科目から1問ずつ'),
+ E('p',preview?'教員プレビュー：学生の結果には含まれません。':'表示名：'+p.nickname),btn(preview?'学生の集計へ戻る':'別のコードで開く',preview?view:entry));
  if(p.done)return;
- const q=p.question;const f=E('form'),fs=E('fieldset');P(fs,E('legend',q.field+' ／ '+q.tag),E('p',q.prompt));
- if(p.result){const r=p.result; P(fs,E('h2',r.chosen===r.key?'正解':'不正解'),E('p','あなたの解答：'+q.opts[r.chosen]),E('p','正答：'+q.opts[r.key]),E('p',r.why),E('p','回答を保存しました。次の問題は日本時間の翌日から解けます。'));}
- else q.opts.forEach((t,j)=>{const lab=E('label');lab.className='choice';const x=E('input');x.type='radio';x.name='answer';x.value=j;x.required=true;P(fs,P(lab,x,E('span',(j+1)+'. '+t)));});
- P(f,fs);P(app,f);
- if(p.result)return;
- const b=E('button','回答を送信');b.type='submit';b.className='primary';P(f,b);
- f.onsubmit=e=>{e.preventDefault();b.disabled=true;attempt(async()=>{const data=new FormData(f),choice=Number(data.get('answer'));const result=await api(preview?'v2/preview-submit':'v2/submit',{idx:p.idx,choice});renderQuiz(result,preview);}).finally(()=>{b.disabled=false;});};
+ if(p.result){const n=p.result.filter(r=>r.chosen===r.key).length;P(app,card(E('h2',n+' / '+p.items.length+'問 正解'),E('p','回答を保存しました。次のセットは日本時間の翌日から解けます。')));}
+ const f=E('form');
+ for(const [i,q] of p.items.entries()){
+  const fs=E('fieldset');P(fs,E('legend',(i+1)+' / 11　'+q.field),E('p',q.prompt));
+  if(p.result){const r=p.result[i];P(fs,E('p','あなたの解答：'+q.opts[r.chosen]+(r.chosen===r.key?'（正解）':'（不正解）')),E('p','正答：'+q.opts[r.key]),E('p',r.why));}
+  else q.opts.forEach((t,k)=>{const lab=E('label');lab.className='choice';const x=E('input');x.type='radio';x.name='answer'+i;x.value=k;x.required=true;P(fs,P(lab,x,E('span',(k+1)+'. '+t)));});
+  P(f,fs);
+ }
+ P(app,f);if(p.result)return;
+ const b=E('button','11問の回答を送信');b.type='submit';b.className='primary';P(f,b);
+ f.onsubmit=e=>{e.preventDefault();b.disabled=true;attempt(async()=>{const data=new FormData(f),answers=p.items.map((q,i)=>Number(data.get('answer'+i)));const result=await api(preview?'v3/preview-submit':'v3/submit',{idx:p.idx,answers});renderQuiz(result,preview);app.querySelector('h1')?.scrollIntoView();}).finally(()=>{b.disabled=false;});};
 }
 
 entry();
