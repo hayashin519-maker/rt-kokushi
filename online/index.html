@@ -27,9 +27,11 @@ function renderExtraMenu(data){
  const extra=btn('全11科目から追加で11問'+status('extra',''),()=>start('extra',''));
  P(app,card(E('h2','追加11問'),E('p','全科目から1問ずつ。1日1セット。'),extra));
  const choose=E('select');choose.setAttribute('aria-label','追加練習の科目');
- for(const field of data.fields){const o=E('option',field+status('focus',field));o.value=field;P(choose,o);}
- const focus=btn('選んだ科目の5問を開く',()=>start('focus',choose.value));
- P(app,card(E('h2','科目を選んで5問'),E('p','同じ科目は1日1セット。未出題を優先し、足りない場合は復習問題が入ります。'),choose,focus));
+ for(const field of data.fields){const o=E('option',field);o.value=field;P(choose,o);}
+ const focus=btn('',()=>start('focus',choose.value)),focus10=btn('',()=>start('focus10',choose.value));
+ const label=()=>{focus.textContent='5問を解く'+status('focus',choose.value);focus10.textContent='10問を解く'+status('focus10',choose.value);};choose.onchange=label;label();
+ const buttons=P(E('div'),focus,focus10);buttons.style.display='flex';buttons.style.gap='.5rem';buttons.style.flexWrap='wrap';
+ P(app,card(E('h2','科目を選んで練習'),E('p','5問・10問は同じ科目でも各1日1セット。未出題を優先し、足りないときは以前の問題を復習します。'),choose,buttons));
 }
 function renderExtraQuiz(p){
  app.replaceChildren(E('h1',p.title),btn('追加練習メニューへ戻る',extraMenu),btn('今日の11問へ戻る',newDaily));
@@ -53,7 +55,7 @@ function renderQuiz(p,preview=false){
  app.replaceChildren(E('h1',p.done?'7日分の練習が終わりました。':'今日の11問'),
  p.done?E('p','毎日の練習、お疲れさまでした。'):E('p','第'+(p.idx+1)+'日 / 全'+p.total+'日　｜　11科目から1問ずつ'),
  E('p',preview?'教員プレビュー：学生の結果には含まれません。':'表示名：'+p.nickname),btn(preview?'学生の集計へ戻る':'別のコードで開く',preview?view:entry));
- if(!preview)P(app,btn('追加練習（11問・科目別5問）',extraMenu));
+ if(!preview)P(app,btn('追加練習（11問・科目別5問／10問）',extraMenu));
  if(p.done)return;
  if(p.result){const n=p.result.filter(r=>r.chosen===r.key).length;P(app,card(E('h2',n+' / '+p.items.length+'問 正解'),E('p','回答を保存しました。次のセットは日本時間の翌日から解けます。')));}
  const f=E('form');
