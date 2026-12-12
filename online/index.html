@@ -12,16 +12,17 @@ const api=async(path,data)=>{
 };
 const attempt=async f=>{try{say('');await f()}catch(e){say(e.message||'通信できませんでした。')}};
 /* adaptive-20261212 */
+const openHistoryOnLogin=new URLSearchParams(location.search).get('view')==='history';
 function entry(){
- code='';app.replaceChildren(E('h1','今日の11問'),E('p','先生から個別に受け取ったコードを入力してください。本名・学籍番号・メールアドレスは不要です。'));
- const form=E('form'),label=E('label','参加コード'),x=E('input');label.htmlFor='code';x.id='code';x.autocomplete='off';x.autocapitalize='none';x.required=true;x.maxLength=45;x.placeholder='RT-で始まる参加コード';const b=E('button','問題を開く');b.type='submit';b.className='primary';P(form,label,x,b);P(app,card(form),E('p','回答はアプリ内に保存され、復習を支援するため担当教員だけが集計を確認します。'));
- form.onsubmit=e=>{e.preventDefault();const v=x.value.normalize('NFKC').trim();if(!/^RT-[0-9a-f]{32}$/i.test(v)){say('表示名ではなく、RT-で始まる参加コードを貼り付けてください。');x.focus();return;}code='RT-'+v.slice(3).toLowerCase();b.disabled=true;attempt(async()=>{current=await api('v3/today?adaptive=1');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
+ code='';app.replaceChildren(E('h1',openHistoryOnLogin?'自分の履歴・復習':'今日の11問'),E('p','先生から個別に受け取ったコードを入力してください。本名・学籍番号・メールアドレスは不要です。'));
+ const form=E('form'),label=E('label','参加コード'),x=E('input');label.htmlFor='code';x.id='code';x.autocomplete='off';x.autocapitalize='none';x.required=true;x.maxLength=45;x.placeholder='RT-で始まる参加コード';const b=E('button',openHistoryOnLogin?'履歴を開く':'問題を開く');b.type='submit';b.className='primary';P(form,label,x,b);P(app,card(form),E('p','回答はアプリ内に保存され、復習を支援するため担当教員だけが集計を確認します。'));
+ form.onsubmit=e=>{e.preventDefault();const v=x.value.normalize('NFKC').trim();if(!/^RT-[0-9a-f]{32}$/i.test(v)){say('表示名ではなく、RT-で始まる参加コードを貼り付けてください。');x.focus();return;}code='RT-'+v.slice(3).toLowerCase();b.disabled=true;attempt(async()=>{if(openHistoryOnLogin){renderMyHistory(await api('v3/my-history'));return;}current=await api('v3/today?adaptive=1');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
 }
 /* extra-practice-20261212 */
 const extraMenu=()=>attempt(async()=>renderExtraMenu(await api('v3/extra-menu')));
 const newDaily=()=>attempt(async()=>renderQuiz(await api('v3/today?adaptive=1')));
 function renderExtraMenu(data){
- app.replaceChildren(E('h1','追加練習'),E('p','今日の11問とは別に練習できます。送信した回答だけが保存され、教員の集計に載ります。'),btn('今日の11問へ戻る',newDaily));
+ app.replaceChildren(E('h1','追加練習'),E('p','今日の11問とは別に練習できます。送信した回答だけが保存され、教員の集計に載ります。'),btn('今日の11問へ戻る',newDaily),btn('自分の履歴・復習',myHistory));
  const status=(mode,field)=>{const p=data.items.find(x=>x.mode===mode&&x.field===field);return p?(p.submitted?'（結果を見る）':'（同じ問題を開く）'):'';};
  const start=(mode,field)=>attempt(async()=>renderExtraQuiz(await api('v3/extra-start',{mode,field})));
  const extra=btn('全11科目から追加で11問'+status('extra',''),()=>start('extra',''));
@@ -34,7 +35,7 @@ function renderExtraMenu(data){
  P(app,card(E('h2','科目を選んで練習'),E('p','5問・10問は同じ科目でも各1日1セット。未出題を優先し、足りないときは以前の問題を復習します。'),choose,buttons));
 }
 function renderExtraQuiz(p){
- app.replaceChildren(E('h1',p.title),btn('追加練習メニューへ戻る',extraMenu),btn('今日の11問へ戻る',newDaily));
+ app.replaceChildren(E('h1',p.title),btn('追加練習メニューへ戻る',extraMenu),btn('今日の11問へ戻る',newDaily),btn('自分の履歴・復習',myHistory));
  if(p.result){const n=p.result.filter(q=>q.key===q.chosen).length;P(app,card(E('h2',n+' / '+p.items.length+'問 正解'),E('p','追加練習の回答を保存しました。')));}
  const f=E('form');
  for(const [i,q] of p.items.entries()){
@@ -50,12 +51,132 @@ function renderExtraQuiz(p){
   renderExtraQuiz(await api('v3/extra-submit',{id:p.id,answers}));app.querySelector('h1')?.scrollIntoView();
  }).finally(()=>{b.disabled=false;});};
 }
+/* my-history-20261212 */
+const concepts=[
+ [/半価層|遮蔽/,'半価層と遮蔽','透過率を (1/2)ⁿ の形に直し、半価層の枚数と厚さを別々に求める類題を1問。'],
+ [/点線源|防護三原則|撮影距離/,'距離・時間と逆二乗則','距離が2倍なら線量率は1/4、時間が半分なら積算線量はさらに1/2。条件を一つずつ変える問題で確認する。'],
+ [/ピッチ|CT・検出器/,'ヘリカルCTのピッチ','「寝台速度×回転時間」で1回転あたりの移動量を求め、総コリメーションで割る類題を1問。'],
+ [/拡散強調/,'DWIとADC','DWI高信号＋ADC低下と、DWI高信号＋ADC低下なしを並べ、T2 shine-throughとの違いを説明してから類題を解く。'],
+ [/反転回復|FLAIR/,'反転回復と信号抑制','STIRで抑える脂肪と、FLAIRで抑える脳脊髄液を区別し、TIの役割を図で確認する。'],
+ [/T1強調/,'T1コントラスト','TRとTEの役割を分け、典型的なSEのT1強調条件を類題で確認する。'],
+ [/ドプラ/,'超音波ドプラ','0°、60°、90°のcosを並べ、角度補正の有無で測定速度がどう変わるかを1問計算する。'],
+ [/空間分解能/,'MTFと空間分解能','MTFの横軸と縦軸を書き、特定の周波数におけるコントラスト伝達を比較する。'],
+ [/量子雑音/,'量子雑音とSNR','計数N、標準偏差√N、相対雑音とSNRをそれぞれ書き、Nを4倍にした類題を解く。'],
+ [/標本化|画素寸法/,'画素寸法と標本化','FOV÷行列で画素寸法を求め、その逆数の半分がナイキスト周波数になることを確認する。'],
+ [/DICOM・識別子/,'DICOMの識別子','Study・Series・Instanceの階層を描き、各UIDの役割を説明する。'],
+ [/DICOM・画素値/,'DICOMの画素値変換','格納値×Slope＋Interceptを使い、切片が値の差では相殺されることも確認する。'],
+ [/半減期|崩壊定数/,'放射能の減衰','物理・生物・実効の半減期を分け、経過時間を半減期の何回分かに直す類題を1問。'],
+ [/等価線量|実効線量|線量の単位/,'線量の種類と単位','吸収線量→放射線加重→組織加重の順に書き、GyとSvがどこで変わるか説明する。'],
+ [/患者の取り違え|検査直前の照合|安全確認/,'本人・検査情報の照合','患者が名乗れる場合の本人確認から依頼情報照合までを順に書き、不一致時にどこで止めるかを説明する。'],
+ [/線量の分割|分割照射/,'分割照射と線量','1回線量×回数で物理的総線量を求める。BEDの設問ではα/βと1回線量を別に確認する。']
+];
+const fieldAdvice=[
+ '構造と機能の関係を簡単な図にし、正常時の流れと病態時に変わる箇所を説明する。',
+ '使う法則、単位、前提を1行ずつ書いてから、数値を変えた基礎問題を1問解く。',
+ '装置の部品名・役割・その設定を変えたときの影響を表にして類題を解く。',
+ '撮影条件を一つだけ変えた場合に、画像・線量・再現性の何が変化するか説明する。',
+ '画像所見、使うシーケンスや測定法、偽陽性の原因をセットで整理する。',
+ '指標の定義とグラフの軸を先に確認し、似た指標の違いを説明する。',
+ '識別・転送・保存のどの段階かを図にして、必要な規格や属性を選び直す。',
+ '核種、測定・画像化の仕組み、補正が必要な原因を対応表にして類題を解く。',
+ '処方値、標的、リスク臓器のどれを評価するかを先に決め、条件を言い換える。',
+ '何の線量か、単位は何か、何が線量を変えるかを区別して類題を解く。',
+ '最初に止めるべき行動と、その後の確認・報告を分けて場面問題を解く。'
+];
+const conceptFor=q=>concepts.find(([re])=>re.test(q.tag))??[null,q.tag,null];
+function weakPoints(data,nickname){
+ const entries=new Map();
+ for(const s of [...data.submissions,...(data.extraSubmissions??[])].filter(s=>s.nickname===nickname).sort((a,b)=>a.day-b.day||(a.submittedAt??'').localeCompare(b.submittedAt??'')))for(const q of s.questions){
+  const [,label,tip]=conceptFor(q),id=q.field+'\u0001'+label;
+  if(!entries.has(id))entries.set(id,{field:q.field,label,tip:tip??fieldAdvice[data.fields.indexOf(q.field)],questions:new Map(),tags:new Set()});
+  const g=entries.get(id);g.questions.delete(q.id);g.questions.set(q.id,q);g.tags.add(q.tag);
+ }
+ return [...entries.values()].map(g=>{
+  const qs=[...g.questions.values()],wrong=qs.filter(q=>!q.correct),last=qs.at(-1);
+  return {...g,questions:qs,wrong,tag:wrong.at(-1)?.tag??g.label,repeat:wrong.length>=2&&!last?.correct,improved:wrong.length>=2&&!!last?.correct};
+ }).filter(g=>g.wrong.length).sort((a,b)=>Number(b.repeat)-Number(a.repeat)||b.wrong.length-a.wrong.length||a.label.localeCompare(b.label,'ja'));
+}
+
+const myHistory=()=>attempt(async()=>renderMyHistory(await api('v3/my-history')));
+const historyDay=new Intl.DateTimeFormat('ja-JP',{timeZone:'UTC',year:'numeric',month:'numeric',day:'numeric'});
+const historyClock=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function sessionDate(s){return s.submittedAt?historyClock.format(new Date(s.submittedAt)):Number.isInteger(s.day)?historyDay.format(new Date(s.day*86400000))+'（時刻の記録なし）':'日付の記録なし';}
+function studentReview(w,showBadge=true){
+ const box=E('details');
+ P(box,E('summary',(showBadge?(w.correct?'正解｜':'誤答｜'):'')+w.field+'：'+w.tag),E('p',w.prompt));
+ const opts=E('ol');for(const a of w.opts)P(opts,E('li',a));
+ const ans=k=>Number.isInteger(k)&&w.opts[k]!=null?(k+1)+'. '+w.opts[k]:'記録なし';
+ return P(box,opts,E('p','自分の答え：'+ans(w.chosen)),E('p','正答：'+ans(w.key)),E('p','解説：'+w.why));
+}
+function renderMyHistory(data){
+ app.replaceChildren(E('h1','自分の履歴・復習'),E('p','表示名：'+data.nickname),btn('今日の11問へ戻る',newDaily),btn('追加練習へ',extraMenu));
+ const plan=data.plan??[];
+ const f=(r,field)=>r.field===field;
+ const summary=new Map();
+ for(const session of plan.slice().reverse())for(const q of session.questions)summary.set(q.id,q);
+ const reviewed=[...summary.values()];
+ const stats=card(E('h2','科目別の正解数'),E('p','直近最大60セット。解き直した同じ問題は、最新の答えだけ集計します。国試本番の得点換算ではありません。'));
+ const ul=E('ul');
+ for(const field of data.fields){
+  const qs=reviewed.filter(q=>f(q,field)),correct=qs.filter(q=>q.correct).length;
+  P(ul,E('li',field+'：'+(qs.length?correct+'/'+qs.length+'問 正解':'未回答')));
+ }
+ P(stats,ul);
+ const how=card(E('h2','次に復習するポイント'),E('p','同じ論点で別々の問題を2問以上間違え、直近も誤答なら「優先」です。単発の誤答は復習候補として扱います。'));
+ const reviewInput={fields:data.fields,submissions:plan.map(s=>({...s,nickname:data.nickname}))};
+ const points=weakPoints(reviewInput,data.nickname);
+ if(!plan.length) P(how,E('p','日課や追加練習を1セット提出すると、ここに復習ポイントが表示されます。'));
+ else if(!points.length)P(how,E('p','直近の解答には復習候補となる誤答がありません。未出題の論点はまだ評価していません。'));
+ else{
+  const first=points.filter(x=>x.repeat).slice(0,3);
+  const candidate=first.length?first:points.filter(x=>!x.improved).slice(0,3);
+  if(candidate.length)P(how,E('p','まずは「'+candidate[0].label+'」から。解説を一度説明できるか確認してから、科目別練習を解いてみましょう。'));
+  for(const [label,group] of [['優先して復習',points.filter(x=>x.repeat)],['復習候補',points.filter(x=>!x.repeat&&!x.improved)],['直近は正解',points.filter(x=>x.improved)]]){
+   if(!group.length)continue;
+   const cluster=E('details');cluster.open=label!=='直近は正解';
+   P(cluster,E('summary',label+'（'+group.length+'件）'));
+   for(const pt of group){
+    const d=E('details');P(d,E('summary',pt.field+'｜'+pt.label+'（'+pt.wrong.length+'/'+pt.questions.length+'問 誤答）'),E('p',pt.tip),
+      ...pt.wrong.slice(-2).reverse().map(q=>studentReview(q,false)),
+      btn('この科目の5問練習を開く',()=>attempt(async()=>renderExtraQuiz(await api('v3/extra-start',{mode:'focus',field:pt.field})))));
+    P(cluster,d);
+   }
+   P(how,cluster);
+  }
+ }
+ const history=card(E('h2','提出履歴'),E('p','日課・追加11問・科目別5問／10問は別の記録です。開くと自分の答えと解説を確認できます。'));
+ const list=E('div');P(history,list);
+ function renderAttempt(s){
+  const d=E('details'),right=s.questions.filter(x=>x.correct).length;
+  P(d,E('summary',sessionDate(s)+'｜'+s.title+'｜'+right+'/'+s.questions.length+'問 正解'));
+  const wrong=s.questions.filter(q=>!q.correct);
+  if(wrong.length)P(d,E('p','間違えた問題'),...wrong.map(q=>studentReview(q)));
+  else P(d,E('p','誤答なし'));
+  const correct=s.questions.filter(q=>q.correct);
+  if(correct.length){const more=E('details');P(d,P(more,E('summary','正解した問題も見る'),...correct.map(q=>studentReview(q))));}
+  return d;
+ }
+ let cursor=data.nextOffset;
+ const older=btn('さらに古い履歴を表示',()=>{
+  if(cursor===null)return;
+  older.disabled=true;
+  attempt(async()=>{
+   const next=await api('v3/my-history?offset='+cursor);
+   P(list,...next.history.map(renderAttempt));cursor=next.nextOffset;older.hidden=cursor===null;
+  }).finally(()=>{older.disabled=false;});
+ });
+ older.hidden=cursor===null;
+ if(data.history.length)P(list,...data.history.map(renderAttempt));
+ else P(list,E('p','保存済みの提出はまだありません。'));
+ P(history,older);P(app,how,stats,history);
+}
+
 function renderQuiz(p,preview=false){
  const view=()=>attempt(async()=>renderTeacher(await api('v3/teacher')));
  app.replaceChildren(E('h1',p.done?'7日分の練習が終わりました。':'今日の11問'),
  p.done?E('p','毎日の練習、お疲れさまでした。'):E('p','第'+(p.idx+1)+'日 / 全'+p.total+'日　｜　11科目から1問ずつ'),
  E('p',preview?'教員プレビュー：学生の結果には含まれません。':'表示名：'+p.nickname),btn(preview?'学生の集計へ戻る':'別のコードで開く',preview?view:entry));
- if(!preview)P(app,btn('追加練習（11問・科目別5問／10問）',extraMenu));
+ if(!preview)P(app,btn('追加練習（11問・科目別5問／10問）',extraMenu),btn('自分の履歴・復習',myHistory));
  if(p.done)return;
  if(p.result){const n=p.result.filter(r=>r.chosen===r.key).length;P(app,card(E('h2',n+' / '+p.items.length+'問 正解'),E('p','回答を保存しました。次のセットは日本時間の翌日から解けます。')));}
  const f=E('form');
