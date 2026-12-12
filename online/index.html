@@ -11,10 +11,11 @@ const api=async(path,data)=>{
  const j=await r.json();if(!r.ok)throw Error(j.error);return j;
 };
 const attempt=async f=>{try{say('');await f()}catch(e){say(e.message||'通信できませんでした。')}};
+/* adaptive-20261212 */
 function entry(){
  code='';app.replaceChildren(E('h1','今日の11問'),E('p','先生から個別に受け取ったコードを入力してください。本名・学籍番号・メールアドレスは不要です。'));
  const form=E('form'),label=E('label','参加コード'),x=E('input');label.htmlFor='code';x.id='code';x.autocomplete='off';x.autocapitalize='none';x.required=true;x.maxLength=45;x.placeholder='RT-で始まる参加コード';const b=E('button','問題を開く');b.type='submit';b.className='primary';P(form,label,x,b);P(app,card(form),E('p','回答はアプリ内に保存され、復習を支援するため担当教員だけが集計を確認します。'));
- form.onsubmit=e=>{e.preventDefault();const v=x.value.normalize('NFKC').trim();if(!/^RT-[0-9a-f]{32}$/i.test(v)){say('表示名ではなく、RT-で始まる参加コードを貼り付けてください。');x.focus();return;}code='RT-'+v.slice(3).toLowerCase();b.disabled=true;attempt(async()=>{current=await api('v3/today');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
+ form.onsubmit=e=>{e.preventDefault();const v=x.value.normalize('NFKC').trim();if(!/^RT-[0-9a-f]{32}$/i.test(v)){say('表示名ではなく、RT-で始まる参加コードを貼り付けてください。');x.focus();return;}code='RT-'+v.slice(3).toLowerCase();b.disabled=true;attempt(async()=>{current=await api('v3/today?adaptive=1');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
 }
 function renderQuiz(p,preview=false){
  const view=()=>attempt(async()=>renderTeacher(await api('v3/teacher')));
@@ -32,7 +33,7 @@ function renderQuiz(p,preview=false){
  }
  P(app,f);if(p.result)return;
  const b=E('button','11問の回答を送信');b.type='submit';b.className='primary';P(f,b);
- f.onsubmit=e=>{e.preventDefault();b.disabled=true;attempt(async()=>{const data=new FormData(f),answers=p.items.map((q,i)=>Number(data.get('answer'+i)));const result=await api(preview?'v3/preview-submit':'v3/submit',{idx:p.idx,answers});renderQuiz(result,preview);app.querySelector('h1')?.scrollIntoView();}).finally(()=>{b.disabled=false;});};
+ f.onsubmit=e=>{e.preventDefault();b.disabled=true;attempt(async()=>{const data=new FormData(f),answers=p.items.map((q,i)=>Number(data.get('answer'+i)));const result=await api(preview?'v3/preview-submit':'v3/submit',{idx:p.idx,answers,setToken:p.setToken});renderQuiz(result,preview);app.querySelector('h1')?.scrollIntoView();}).finally(()=>{b.disabled=false;});};
 }
 
 entry();
