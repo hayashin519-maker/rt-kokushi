@@ -17,11 +17,43 @@ function entry(){
  const form=E('form'),label=E('label','参加コード'),x=E('input');label.htmlFor='code';x.id='code';x.autocomplete='off';x.autocapitalize='none';x.required=true;x.maxLength=45;x.placeholder='RT-で始まる参加コード';const b=E('button','問題を開く');b.type='submit';b.className='primary';P(form,label,x,b);P(app,card(form),E('p','回答はアプリ内に保存され、復習を支援するため担当教員だけが集計を確認します。'));
  form.onsubmit=e=>{e.preventDefault();const v=x.value.normalize('NFKC').trim();if(!/^RT-[0-9a-f]{32}$/i.test(v)){say('表示名ではなく、RT-で始まる参加コードを貼り付けてください。');x.focus();return;}code='RT-'+v.slice(3).toLowerCase();b.disabled=true;attempt(async()=>{current=await api('v3/today?adaptive=1');renderQuiz(current)}).finally(()=>{b.disabled=false;});};
 }
+/* extra-practice-20261212 */
+const extraMenu=()=>attempt(async()=>renderExtraMenu(await api('v3/extra-menu')));
+const newDaily=()=>attempt(async()=>renderQuiz(await api('v3/today?adaptive=1')));
+function renderExtraMenu(data){
+ app.replaceChildren(E('h1','追加練習'),E('p','今日の11問とは別に練習でき、送信した結果は教員の集計にも載ります。'),btn('今日の11問へ戻る',newDaily));
+ const status=(mode,field)=>{const p=data.items.find(x=>x.mode===mode&&x.field===field);return p?(p.submitted?'（結果を見る）':'（続きから）'):'';};
+ const start=(mode,field)=>attempt(async()=>renderExtraQuiz(await api('v3/extra-start',{mode,field})));
+ const extra=btn('全11科目から追加で11問'+status('extra',''),()=>start('extra',''));
+ P(app,card(E('h2','追加11問'),E('p','全科目から1問ずつ。1日1セット。'),extra));
+ const choose=E('select');choose.setAttribute('aria-label','追加練習の科目');
+ for(const field of data.fields){const o=E('option',field+status('focus',field));o.value=field;P(choose,o);}
+ const focus=btn('選んだ科目の5問を開く',()=>start('focus',choose.value));
+ P(app,card(E('h2','科目を選んで5問'),E('p','同じ科目は1日1セット。未出題を優先し、足りない場合は復習問題が入ります。'),choose,focus));
+}
+function renderExtraQuiz(p){
+ app.replaceChildren(E('h1',p.title),btn('追加練習メニューへ戻る',extraMenu),btn('今日の11問へ戻る',newDaily));
+ if(p.result){const n=p.result.filter(q=>q.key===q.chosen).length;P(app,card(E('h2',n+' / '+p.items.length+'問 正解'),E('p','追加練習の回答を保存しました。')));}
+ const f=E('form');
+ for(const [i,q] of p.items.entries()){
+  const fs=E('fieldset');P(fs,E('legend',(i+1)+' / '+p.items.length+'　'+q.field),E('p',q.prompt));
+  if(p.result){const a=p.result[i];P(fs,E('p','あなたの解答：'+q.opts[a.chosen]+(a.chosen===a.key?'（正解）':'（不正解）')),E('p','正答：'+q.opts[a.key]),E('p',a.why));}
+  else q.opts.forEach((t,k)=>{const l=E('label');l.className='choice';const x=E('input');x.type='radio';x.name='answer'+i;x.value=k;x.required=true;P(fs,P(l,x,E('span',(k+1)+'. '+t)));});
+  P(f,fs);
+ }
+ P(app,f);if(p.result)return;
+ const b=E('button',p.items.length+'問の回答を送信');b.type='submit';b.className='primary';P(f,b);
+ f.onsubmit=e=>{e.preventDefault();b.disabled=true;attempt(async()=>{
+  const d=new FormData(f),answers=p.items.map((_,i)=>Number(d.get('answer'+i)));
+  renderExtraQuiz(await api('v3/extra-submit',{id:p.id,answers}));app.querySelector('h1')?.scrollIntoView();
+ }).finally(()=>{b.disabled=false;});};
+}
 function renderQuiz(p,preview=false){
  const view=()=>attempt(async()=>renderTeacher(await api('v3/teacher')));
  app.replaceChildren(E('h1',p.done?'7日分の練習が終わりました。':'今日の11問'),
  p.done?E('p','毎日の練習、お疲れさまでした。'):E('p','第'+(p.idx+1)+'日 / 全'+p.total+'日　｜　11科目から1問ずつ'),
  E('p',preview?'教員プレビュー：学生の結果には含まれません。':'表示名：'+p.nickname),btn(preview?'学生の集計へ戻る':'別のコードで開く',preview?view:entry));
+ if(!preview)P(app,btn('追加練習（11問・科目別5問）',extraMenu));
  if(p.done)return;
  if(p.result){const n=p.result.filter(r=>r.chosen===r.key).length;P(app,card(E('h2',n+' / '+p.items.length+'問 正解'),E('p','回答を保存しました。次のセットは日本時間の翌日から解けます。')));}
  const f=E('form');
