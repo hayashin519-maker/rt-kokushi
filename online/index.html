@@ -21,8 +21,8 @@ function entry(){
 const extraMenu=()=>attempt(async()=>renderExtraMenu(await api('v3/extra-menu')));
 const newDaily=()=>attempt(async()=>renderQuiz(await api('v3/today?adaptive=1')));
 function renderExtraMenu(data){
- app.replaceChildren(E('h1','追加練習'),E('p','今日の11問とは別に練習でき、送信した結果は教員の集計にも載ります。'),btn('今日の11問へ戻る',newDaily));
- const status=(mode,field)=>{const p=data.items.find(x=>x.mode===mode&&x.field===field);return p?(p.submitted?'（結果を見る）':'（続きから）'):'';};
+ app.replaceChildren(E('h1','追加練習'),E('p','今日の11問とは別に練習できます。送信した回答だけが保存され、教員の集計に載ります。'),btn('今日の11問へ戻る',newDaily));
+ const status=(mode,field)=>{const p=data.items.find(x=>x.mode===mode&&x.field===field);return p?(p.submitted?'（結果を見る）':'（同じ問題を開く）'):'';};
  const start=(mode,field)=>attempt(async()=>renderExtraQuiz(await api('v3/extra-start',{mode,field})));
  const extra=btn('全11科目から追加で11問'+status('extra',''),()=>start('extra',''));
  P(app,card(E('h2','追加11問'),E('p','全科目から1問ずつ。1日1セット。'),extra));
