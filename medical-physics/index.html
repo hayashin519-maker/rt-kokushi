@@ -164,6 +164,64 @@ function studentReview(w,showBadge=true){
  const ans=k=>Number.isInteger(k)&&w.opts[k]!=null?(k+1)+'. '+w.opts[k]:'記録なし';
  return mpAnswer(P(box,opts),w);
 }
+function mpSummaryPrompt(fields,reviewed,groups,checked,scopeName,sets){
+ const allowed=new Set(fields), qs=reviewed.filter(q=>allowed.has(q.field));
+ const counts=fields.map(field=>{const v=qs.filter(q=>q.field===field);return '・'+field+'：'+(v.length?v.filter(q=>q.correct).length+'/'+v.length+'問 正解':'未出題・未回答（判定保留）');});
+ const focus=groups.filter((_,i)=>checked.has(i));
+ const topics=focus.map(g=>'・'+g.field+'／'+g.label+'（'+g.wrong.length+'/'+g.questions.length+'問 誤答、'+(g.repeat?'優先':g.improved?'直近の別問題は正解':'復習候補')+'）\n  教科書の索引語：'+[...new Set(g.wrong.map(q=>textForStudy(q).keywords))].slice(-3).join('、'));
+ const sources=new Set([mpBlueprint]);
+ const examples=focus.slice(0,8).map(g=>{
+  const q=g.wrong.at(-1);
+  if(mpSource(q.source))sources.add(q.source[1]);
+  return [q.field+'／'+q.tag,'設問：'+q.prompt,'自分が選んだ誤答：'+q.opts[q.chosen],'アプリの正答：'+q.opts[q.key],'アプリの解説：'+q.why,q.reasonKind==='specific'?'誤答の比較：'+q.mistake:''].filter(Boolean).join('\n');
+ });
+ return ['医学物理士認定試験に向けて、以下の範囲の復習ページを日本語で作成してください。',
+ '範囲：'+scopeName+'。集計は直近'+sets+'セット（同じ問題・聞き換えは最新の記録のみ）。本番の得点・合格可能性への換算は不要。',
+ '【科目別の結果】\n'+counts.join('\n'),
+ '【選択した復習ポイント】\n'+(topics.length?topics.join('\n'):'誤答ポイントは選択なし。データのない範囲を弱点と断定せず、一般的な確認をしてください。'),
+ ...(examples.length?['【代表的な誤答例（最大8件）】\n'+examples.join('\n\n')]:[]),
+ '最初に優先順位と理由、次に各テーマで読むべき教科書の見出し・索引語、定義と適用条件・単位、誤答と正答の違いを説明してください。計算には途中式と検算を付け、最後にオリジナルの確認問題3問と解説を作ってください。',
+ '単発の誤答は仮の復習候補として扱い、未出題は「判断材料なし」としてください。アプリの正答・解説も独立に検証し、一次資料・再計算と合わない場合は、無理に正当化せず、不一致と根拠を示してください。教科書のページや根拠を捏造せず、確認できない点は要確認と明示してください。',
+ '【根拠URL】\n'+[...sources].join('\n')].join('\n\n');
+}
+function mpSummaryPanel(data,reviewed,points,sets){
+ const box=card(E('h2','まとめて復習プロンプトを作る'),E('p','直近最大60セットを集計します。全科目、または科目と復習ポイントを選んでください。氏名・ニックネーム・参加コード・提出日時は含まず、外部への送信も行いません。'));box.classList.add('study-prompt');
+ if(!sets)return P(box,E('p','回答を1セット提出すると作成できます。'));
+ const scope=E('select');scope.setAttribute('aria-label','復習する科目');
+ const all=E('option','全科目');all.value='';P(scope,all,...data.fields.map(f=>{const op=E('option',f);op.value=f;return op;}));
+ const list=E('div'),result=E('div'),status=E('p');status.setAttribute('aria-live','polite');
+ let groups=[],chosen=new Set();
+ const refresh=()=>{
+  groups=points.filter(g=>!scope.value||g.field===scope.value);
+  chosen=new Set(groups.map((g,i)=>({g,i})).filter(v=>!v.g.improved).slice(0,6).map(v=>v.i));
+  renderList();result.replaceChildren();status.textContent='';
+ };
+ function renderList(){
+  list.replaceChildren();
+  if(!groups.length){P(list,E('p','この範囲に記録された誤答はありません。履歴の集計から全般の確認用プロンプトは作れます。'));return;}
+  const d=E('details');d.open=!!scope.value;
+  P(d,E('summary','復習ポイントを選ぶ（'+chosen.size+'/'+groups.length+'件選択）'));
+  const summary=d.firstChild;
+  P(d,btn('すべて選ぶ',()=>{chosen=new Set(groups.map((_,i)=>i));renderList();list.querySelector('details').open=true;result.replaceChildren();status.textContent='';}),btn('選択を解除',()=>{chosen.clear();renderList();list.querySelector('details').open=true;result.replaceChildren();status.textContent='';}));
+  groups.forEach((g,i)=>{
+   const label=E('label');label.className='choice';const ck=E('input');ck.type='checkbox';ck.checked=chosen.has(i);
+   ck.onchange=()=>{if(ck.checked)chosen.add(i);else chosen.delete(i);summary.textContent='復習ポイントを選ぶ（'+chosen.size+'/'+groups.length+'件選択）';result.replaceChildren();status.textContent='';};
+   P(d,P(label,ck,E('span',(g.repeat?'優先｜':'')+g.field+'／'+g.label+'（'+g.wrong.length+'/'+g.questions.length+'問 誤答）')));
+  });
+  P(list,d);
+ }
+ scope.onchange=refresh;
+ const make=btn('プロンプトを作成',()=>{
+  const fields=scope.value?[scope.value]:data.fields;
+  const txt=E('textarea');txt.rows=12;txt.readOnly=true;txt.setAttribute('aria-label','まとめ復習プロンプト');
+  txt.value=mpSummaryPrompt(fields,reviewed,groups,chosen,scope.value||'全科目',sets);
+  const copy=btn('コピー',async()=>{try{await navigator.clipboard.writeText(txt.value);status.textContent='コピーしました。使いたいAIチャットに貼り付けてください。';}catch{txt.focus();txt.select();status.textContent='選択された文章を手動でコピーしてください。';}});
+  result.replaceChildren(txt,copy);status.textContent='プロンプトを作成しました。';
+ });
+ refresh();
+ return P(box,P(E('label'),E('span','対象：'),scope),list,make,result,status);
+}
+
 function renderMyHistory(data){
  app.replaceChildren(E('h1','自分の履歴・復習'),E('p','表示名：'+data.nickname),btn('今日の14問へ戻る',newDaily),btn('追加練習へ',extraMenu));
  const plan=data.plan??[];
@@ -224,7 +282,7 @@ function renderMyHistory(data){
  older.hidden=cursor===null;
  if(data.history.length)P(list,...data.history.map(renderAttempt));
  else P(list,E('p','保存済みの提出はまだありません。'));
- P(history,older);P(app,how,stats,history);
+ P(history,older);P(app,mpSummaryPanel(data,reviewed,points,plan.length),how,stats,history);
 }
 
 const fillDrills=[
