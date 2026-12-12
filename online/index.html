@@ -248,20 +248,39 @@ function studyBatchHistory(plan,fields,points){
  return P(panel,P(E('label','学習範囲：'),scope),d,stat,area,copy,note);
 }
 
+/* rt-understanding-v1 */
+function understandingStats(questions,fields){
+ const relevant=questions.filter(q=>fields.includes(q.field));
+ const calc=(items)=>{const n=items.length,correct=items.filter(q=>q.correct===true).length;return {n,correct,percent:n?Math.round(100*correct/n):null};};
+ return {overall:calc(relevant),subjects:fields.map(field=>({field,...calc(relevant.filter(q=>q.field===field))}))};
+}
+function understandingPanel(questions,fields){
+ const data=understandingStats(questions,fields);
+ const summary=card(E('h2','理解度（練習問題の正答率）'),E('p','直近最大60セットの日課・追加練習から集計し、同じ問題は最新の結果だけを数えます。未回答は0%にせず、本試験の得点・合格判定とは区別します。'));
+ const stat=(label,x)=>{
+  const div=E('div');div.style.marginBlock='.65rem';
+  P(div,E('strong',label));
+  if(!x.n){P(div,E('p','未回答・評価なし'));return div;}
+  const caption=x.percent+'%（'+x.correct+'/'+x.n+'問正解）';
+  const value=E('p',caption+(x.n<5?'｜回答が少ないため参考値':''));value.style.marginBlock="0.15rem";P(div,value);
+  const progress=E('progress');
+  progress.max=x.n;progress.value=x.correct;
+  progress.setAttribute('aria-label',label+' '+caption);
+  progress.style.width='100%';progress.style.height='1rem';progress.style.accentColor='#3b658e';
+  return P(div,progress);
+ };
+ P(summary,stat('全体',data.overall),E('h3','科目別の正解数と正答率'));
+ for(const x of data.subjects)P(summary,stat(x.field,x));
+ if(data.overall.n)P(summary,E('p','まだ出題されていない論点の理解度は判定できません。科目ごとの問題数や難易度が違うため、割合だけで苦手を決めないでください。'));
+ return summary;
+}
+
 function renderMyHistory(data){
  app.replaceChildren(E('h1','自分の履歴・復習'),E('p','表示名：'+data.nickname),btn('今日の11問へ戻る',newDaily),btn('追加練習へ',extraMenu));
  const plan=data.plan??[];
- const f=(r,field)=>r.field===field;
  const summary=new Map();
  for(const session of plan.slice().reverse())for(const q of session.questions)summary.set(q.id,q);
- const reviewed=[...summary.values()];
- const stats=card(E('h2','科目別の正解数'),E('p','直近最大60セット。解き直した同じ問題は、最新の答えだけ集計します。国試本番の得点換算ではありません。'));
- const ul=E('ul');
- for(const field of data.fields){
-  const qs=reviewed.filter(q=>f(q,field)),correct=qs.filter(q=>q.correct).length;
-  P(ul,E('li',field+'：'+(qs.length?correct+'/'+qs.length+'問 正解':'未回答')));
- }
- P(stats,ul);
+ const stats=understandingPanel([...summary.values()],data.fields);
  const how=card(E('h2','次に復習するポイント'),E('p','同じ論点で別々の問題を2問以上間違え、直近も誤答なら「優先」です。単発の誤答は復習候補として扱います。'));
  const reviewInput={fields:data.fields,submissions:plan.map(s=>({...s,nickname:data.nickname}))};
  const points=weakPoints(reviewInput,data.nickname);
@@ -308,7 +327,7 @@ function renderMyHistory(data){
  older.hidden=cursor===null;
  if(data.history.length)P(list,...data.history.map(renderAttempt));
  else P(list,E('p','保存済みの提出はまだありません。'));
- P(history,older);P(app,studyBatchHistory(plan,data.fields,points),how,stats,history);
+ P(history,older);P(app,stats,studyBatchHistory(plan,data.fields,points),how,history);
 }
 
 function renderQuiz(p,preview=false){
