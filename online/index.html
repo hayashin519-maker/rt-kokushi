@@ -337,7 +337,7 @@ function renderQuiz(p,preview=false){
  E('p',preview?'教員プレビュー：学生の結果には含まれません。':'表示名：'+p.nickname),btn(preview?'学生の集計へ戻る':'別のコードで開く',preview?view:entry));
  if(!preview)P(app,btn('追加練習（11問・科目別5問／10問）',extraMenu),btn('自分の履歴・復習',myHistory));
  if(p.done)return;
- if(p.result){const n=p.result.filter(r=>r.chosen===r.key).length;P(app,card(E('h2',n+' / '+p.items.length+'問 正解'),E('p','回答を保存しました。次のセットは日本時間の翌日から解けます。')));}
+ if(p.result){const n=p.result.filter(r=>r.chosen===r.key).length;P(app,card(E('h2',n+' / '+p.items.length+'問 正解'),E('p','回答を保存しました。次のセットは日本時間の翌朝4時から解けます。')));}
  const f=E('form');
  for(const [i,q] of p.items.entries()){
   const fs=E('fieldset');P(fs,E('legend',(i+1)+' / 11　'+q.field),E('p',q.prompt));
